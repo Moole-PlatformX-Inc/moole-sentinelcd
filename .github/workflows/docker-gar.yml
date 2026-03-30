@@ -1,6 +1,6 @@
 # Build Docker images and push to Google Artifact Registry (Docker format).
 #
-# Repository root for this workflow: moole-sentinelcd (continuous-delivery-platform).
+# Repository root for this workflow: moole-sentinelcd (local folder: continuous-delivery-platform).
 #
 # Prerequisites (one-time):
 #   - Artifact Registry repository (Docker) in your GCP project (e.g. moole-sentinelcd).
