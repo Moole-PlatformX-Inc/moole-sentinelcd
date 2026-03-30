@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: manifest-analysis-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/sentinel}
+    username: ${SPRING_DATASOURCE_USERNAME:sentinel}
+    password: ${SPRING_DATASOURCE_PASSWORD:sentinel}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+
+  flyway:
+    # Schema migrations are owned by git-integration-service against the shared database.
+    enabled: false
+
+server:
+  port: 8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:cdplatform-jwt-secret-key-that-is-at-least-64-bytes-long-for-hs512-algorithm-security}
+    expiration-ms: ${APP_JWT_EXPIRATION_MS:86400000}
+
+logging:
+  level:
+    com.sentinelcd: DEBUG

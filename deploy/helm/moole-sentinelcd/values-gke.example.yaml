@@ -1,0 +1,143 @@
+# ------------------------------------------------------------------------------
+# GKE + Cloud SQL (PostgreSQL) example overrides
+# ------------------------------------------------------------------------------
+# Copy to values-gke.yaml, replace REPLACE_* placeholders, then:
+#
+#   helm upgrade --install moole-sentinelcd ./deploy/helm/moole-sentinelcd \
+#     --namespace moole-sentinelcd --create-namespace \
+#     -f deploy/helm/moole-sentinelcd/values.yaml \
+#     -f deploy/helm/moole-sentinelcd/values-gke.yaml
+#
+# Before install, create DB secrets (see deploy/helm/moole-sentinelcd/examples/).
+# Grant the Kubernetes GCP service account roles/cloudsql.client (Cloud SQL Client).
+# ------------------------------------------------------------------------------
+
+image:
+  registry: us-central1-docker.pkg.dev/REPLACE_GCP_PROJECT/moole-sentinelcd
+  tag: REPLACE_IMAGE_TAG
+  pullPolicy: IfNotPresent
+
+# Map pods to a GCP service account (Workload Identity).
+# 1. Create GCP SA, bind roles/cloudsql.client (and artifactregistry.reader if pulling from GAR with WI).
+# 2. Allow K8s SA to impersonate GCP SA:
+#    gcloud iam service-accounts add-iam-policy-binding GCP_SA@PROJECT.iam.gserviceaccount.com \
+#      --role roles/iam.workloadIdentityUser \
+#      --member "serviceAccount:PROJECT.svc.id.goog[NAMESPACE/K8S_SA]"
+serviceAccount:
+  create: true
+  name: ""
+  annotations:
+    iam.gke.io/gcp-service-account: "moole-sentinelcd-cloudsql@REPLACE_GCP_PROJECT.iam.gserviceaccount.com"
+
+springServices:
+  auth-service:
+    extraContainers:
+      - name: cloud-sql-proxy
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3
+        args:
+          - "--structured-logs"
+          - "--port=5432"
+          # Instance connection name: PROJECT:REGION:INSTANCE
+          - "REPLACE_GCP_PROJECT:REPLACE_REGION:REPLACE_CLOUDSQL_INSTANCE"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://127.0.0.1:5432/sentinel_auth"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: moole-sentinelcd-auth-db
+            key: username
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: moole-sentinelcd-auth-db
+            key: password
+      - name: APP_UI_BASE_URL
+        value: "https://REPLACE_PUBLIC_APP_HOST"
+      # Production: set a strong JWT secret (match across services that validate tokens):
+      # - name: APP_JWT_SECRET
+      #   valueFrom:
+      #     secretKeyRef:
+      #       name: moole-sentinelcd-app
+      #       key: jwt-secret
+      # Optional (OIDC client secret ref):
+      # - name: GOOGLE_OIDC_CLIENT_SECRET
+      #   valueFrom:
+      #     secretKeyRef:
+      #       name: moole-sentinelcd-oidc
+      #       key: google-client-secret
+
+  git-integration-service:
+    extraContainers:
+      - name: cloud-sql-proxy
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3
+        args:
+          - "--structured-logs"
+          - "--port=5432"
+          - "REPLACE_GCP_PROJECT:REPLACE_REGION:REPLACE_CLOUDSQL_INSTANCE"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+    env:
+      - name: SPRING_DATASOURCE_URL
+        value: "jdbc:postgresql://127.0.0.1:5432/sentinel_git"
+      - name: SPRING_DATASOURCE_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: moole-sentinelcd-git-db
+            key: username
+      - name: SPRING_DATASOURCE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: moole-sentinelcd-git-db
+            key: password
+
+frontend:
+  nextPublicApiUrl: "https://REPLACE_PUBLIC_API_HOST"
+
+ingress:
+  enabled: true
+  className: gce
+  annotations:
+    kubernetes.io/ingress.class: gce
+    # ManagedCertificate is GKE-specific; create ManagedCertificate CR separately or use Gateway API.
+    # networking.gke.io/managed-certificates: "moole-sentinelcd-app-cert,moole-sentinelcd-api-cert"
+  hosts:
+    - host: REPLACE_PUBLIC_APP_HOST
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 3000
+    - host: REPLACE_PUBLIC_API_HOST
+      paths:
+        - path: /
+          pathType: Prefix
+          service: api-gateway
+          port: 8080
+
+# ------------------------------------------------------------------------------
+# Build the frontend image with the SAME public API URL the browser will use:
+#   --build-arg NEXT_PUBLIC_API_URL=https://REPLACE_PUBLIC_API_HOST
+# ------------------------------------------------------------------------------

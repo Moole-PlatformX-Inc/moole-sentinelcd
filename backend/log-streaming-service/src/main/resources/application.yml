@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: log-streaming-service
+
+server:
+  port: 8086
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.sentinelcd: DEBUG

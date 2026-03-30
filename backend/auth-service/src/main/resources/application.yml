@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: auth-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/sentinel_auth}
+    username: ${SPRING_DATASOURCE_USERNAME:sentinel}
+    password: ${SPRING_DATASOURCE_PASSWORD:sentinel}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    table: auth_flyway_schema_history
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+app:
+  jwt:
+    secret: cdplatform-jwt-secret-key-that-is-at-least-64-bytes-long-for-hs512-algorithm-security
+    expiration-ms: 86400000
+  ui:
+    # Where browser-based SSO should land (token is passed via URL fragment).
+    base-url: ${APP_UI_BASE_URL:http://localhost:3000}
+  auth:
+    oidc:
+      jwks-connect-timeout-ms: 2000
+      jwks-read-timeout-ms: 5000
+      # Claim name on the verified id_token that holds group ids (string array or comma-separated string).
+      # Standard Google OAuth id_tokens do not include groups; set this when your IdP emits groups (custom claims, etc.).
+      groups-claim-name: ${APP_AUTH_OIDC_GROUPS_CLAIM:}
+      # Production: require authorization code flow (token exchange). Enable only for local/tests.
+      allow-id-token-only-callback: false
+
+logging:
+  level:
+    com.sentinelcd: DEBUG

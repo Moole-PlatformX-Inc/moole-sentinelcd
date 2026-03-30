@@ -1,0 +1,20 @@
+package com.sentinelcd.auth.dto;
+
+/** Enumeration of platform permissions derived from roles. */
+public enum Permission {
+  PIPELINE_CREATE,
+  PIPELINE_READ,
+  PIPELINE_UPDATE,
+  PIPELINE_DELETE,
+  DEPLOYMENT_CREATE,
+  DEPLOYMENT_READ,
+  DEPLOYMENT_APPROVE,
+  DEPLOYMENT_DELETE,
+  CLUSTER_MANAGE,
+  CLUSTER_READ,
+  ARTIFACT_READ,
+  ARTIFACT_CREATE,
+  LOG_READ,
+  USER_MANAGE,
+  SYSTEM_ADMIN
+}

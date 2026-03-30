@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: runtime-cluster-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/sentinel}
+    username: ${SPRING_DATASOURCE_USERNAME:sentinel}
+    password: ${SPRING_DATASOURCE_PASSWORD:sentinel}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    table: runtime_cluster_service_flyway_history
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.sentinelcd: DEBUG
+
+app:
+  jwt:
+    secret: cdplatform-jwt-secret-key-that-is-at-least-64-bytes-long-for-hs512-algorithm-security
+    expiration-ms: 86400000

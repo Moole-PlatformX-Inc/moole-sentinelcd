@@ -1,0 +1,164 @@
+# Default values for moole-sentinelcd.
+# Image coordinates (GAR example: REGION-docker.pkg.dev/PROJECT/REPO)
+image:
+  registry: us-central1-docker.pkg.dev/REPLACE_PROJECT/moole-sentinelcd
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# --- Core Spring Boot services (see deploy/docker/spring-service.Dockerfile MODULE) ---
+springServices:
+  api-gateway:
+    enabled: true
+    port: 8080
+    replicaCount: 1
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 256Mi
+    env: []
+
+  auth-service:
+    enabled: true
+    port: 8081
+    replicaCount: 1
+    resources:
+      limits:
+        cpu: 500m
+        memory: 768Mi
+      requests:
+        cpu: 100m
+        memory: 384Mi
+    # Set database credentials (prefer Kubernetes Secrets in production).
+    env: []
+    # Example:
+    # env:
+    #   - name: SPRING_DATASOURCE_URL
+    #     value: jdbc:postgresql://10.x.x.x:5432/sentinel_auth
+    #   - name: SPRING_DATASOURCE_USERNAME
+    #     valueFrom:
+    #       secretKeyRef:
+    #         name: moole-sentinelcd-db
+    #         key: username
+    #   - name: SPRING_DATASOURCE_PASSWORD
+    #     valueFrom:
+    #       secretKeyRef:
+    #         name: moole-sentinelcd-db
+    #         key: password
+
+  git-integration-service:
+    enabled: true
+    port: 8082
+    replicaCount: 1
+    resources:
+      limits:
+        cpu: 500m
+        memory: 768Mi
+      requests:
+        cpu: 100m
+        memory: 384Mi
+    env: []
+
+  discovery-service:
+    enabled: true
+    port: 8761
+    replicaCount: 1
+    resources:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 256Mi
+    env: []
+
+  # Optional: enable when images exist and gateway routes are extended
+  manifest-analysis-service:
+    enabled: false
+    port: 8083
+    replicaCount: 1
+    env: []
+
+  deployment-orchestrator-service:
+    enabled: false
+    port: 8084
+    replicaCount: 1
+    env: []
+
+  runtime-cluster-service:
+    enabled: false
+    port: 8085
+    replicaCount: 1
+    env: []
+
+  log-streaming-service:
+    enabled: false
+    port: 8086
+    replicaCount: 1
+    env: []
+
+  agent-control-service:
+    enabled: false
+    port: 8087
+    replicaCount: 1
+    env: []
+
+  artifact-generation-service:
+    enabled: false
+    port: 8088
+    replicaCount: 1
+    env: []
+
+frontend:
+  enabled: true
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 50m
+      memory: 256Mi
+  # Browser-visible API URL (must reach api-gateway Ingress or LB).
+  nextPublicApiUrl: https://api.example.com
+
+ingress:
+  enabled: false
+  className: gce
+  annotations: {}
+  # GCP HTTPS LB (GKE): use managed certificate + static IP per your setup
+  hosts:
+    - host: app.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 3000
+    - host: api.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: api-gateway
+          port: 8080
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL

@@ -1,0 +1,108 @@
+{{- range $name, $svc := .Values.springServices }}
+{{- if $svc.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "moole-sentinelcd.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "moole-sentinelcd.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ $svc.port }}
+      targetPort: {{ $svc.port }}
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+    app.kubernetes.io/name: {{ include "moole-sentinelcd.name" $ | quote }}
+    app.kubernetes.io/component: {{ $name | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "moole-sentinelcd.fullname" $ }}-{{ $name }}
+  labels:
+    {{- include "moole-sentinelcd.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name | quote }}
+spec:
+  replicas: {{ $svc.replicaCount | default 1 }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+      app.kubernetes.io/name: {{ include "moole-sentinelcd.name" $ | quote }}
+      app.kubernetes.io/component: {{ $name | quote }}
+  template:
+    metadata:
+      labels:
+        {{- include "moole-sentinelcd.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $name | quote }}
+    spec:
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $.Values.serviceAccount.create }}
+      serviceAccountName: {{ default (printf "%s-sa" (include "moole-sentinelcd.fullname" $)) $.Values.serviceAccount.name }}
+      {{- else if $.Values.serviceAccount.name }}
+      serviceAccountName: {{ $.Values.serviceAccount.name | quote }}
+      {{- end }}
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      {{- with $svc.extraVolumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          securityContext:
+            {{- toYaml $.Values.securityContext | nindent 12 }}
+          image: {{ include "moole-sentinelcd.image" (dict "root" $ "imageName" $name) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $svc.port }}
+              protocol: TCP
+          {{- with $svc.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if $svc.resources }}
+          resources:
+            {{- toYaml $svc.resources | nindent 12 }}
+          {{- end }}
+          env:
+            {{- if eq $name "api-gateway" }}
+            - name: CDPLATFORM_GATEWAY_AUTH_SERVICE_URI
+              value: http://{{ include "moole-sentinelcd.fullname" $ }}-auth-service:8081
+            - name: CDPLATFORM_GATEWAY_GIT_INTEGRATION_URI
+              value: http://{{ include "moole-sentinelcd.fullname" $ }}-git-integration-service:8082
+            - name: CDPLATFORM_GATEWAY_DISCOVERY_SERVICE_URI
+              value: http://{{ include "moole-sentinelcd.fullname" $ }}-discovery-service:8761
+            {{- end }}
+            {{- if eq $name "discovery-service" }}
+            - name: CDPLATFORM_GIT_INTEGRATION_BASE_URL
+              value: http://{{ include "moole-sentinelcd.fullname" $ }}-git-integration-service:8082
+            {{- end }}
+            {{- with $svc.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ $svc.port }}
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ $svc.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+        {{- with $svc.extraContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}
+{{- end }}

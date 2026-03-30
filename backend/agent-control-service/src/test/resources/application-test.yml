@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:agent_control_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: sa
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+    show-sql: false
+    open-in-view: false
+  flyway:
+    enabled: false
+
+app:
+  jwt:
+    secret: cdplatform-jwt-secret-key-that-is-at-least-64-bytes-long-for-hs512-algorithm-security
+    expiration-ms: 3600000
+
+cdplatform:
+  git-integration:
+    base-url: http://localhost:8082
+  deployment-orchestrator:
+    base-url: http://localhost:8084
+  work-signing:
+    secret: cdplatform-work-signing-secret-change-me
+

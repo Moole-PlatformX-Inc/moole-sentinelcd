@@ -1,0 +1,23 @@
+# Git & IDE
+.git
+.gitignore
+.cursor
+**/.DS_Store
+
+# Build outputs
+**/target
+**/node_modules
+**/.next
+**/dist
+
+# Local dev
+.logs
+.pids
+**/.env
+**/.env.local
+**/agent-transcripts
+
+# Tests & docs (optional shrink context)
+**/src/test
+**/*-test
+**/*.md

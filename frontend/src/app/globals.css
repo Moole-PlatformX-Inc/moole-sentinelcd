@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Dark “plush jazzy” palette: velvet plum, warm brass, soft rose highlights */
+@layer base {
+    :root {
+        --background: 0 0% 100%;
+        --foreground: 222.2 84% 4.9%;
+        --card: 0 0% 100%;
+        --card-foreground: 222.2 84% 4.9%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 222.2 84% 4.9%;
+        --primary: 222.2 47.4% 11.2%;
+        --primary-foreground: 210 40% 98%;
+        --secondary: 210 40% 96.1%;
+        --secondary-foreground: 222.2 47.4% 11.2%;
+        --muted: 210 40% 96.1%;
+        --muted-foreground: 215.4 16.3% 46.9%;
+        --accent: 210 40% 96.1%;
+        --accent-foreground: 222.2 47.4% 11.2%;
+        --destructive: 0 84.2% 60.2%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 214.3 31.8% 91.4%;
+        --input: 214.3 31.8% 91.4%;
+        --ring: 222.2 84% 4.9%;
+        --radius: 0.65rem;
+        --glow-brass: 38 72% 58%;
+        --velvet: 310 45% 9%;
+    }
+
+    .dark {
+        --background: 310 38% 7%;
+        --foreground: 40 35% 96%;
+        --card: 305 32% 11%;
+        --card-foreground: 40 35% 96%;
+        --popover: 305 32% 10%;
+        --popover-foreground: 40 35% 96%;
+        --primary: 38 72% 58%;
+        --primary-foreground: 310 45% 8%;
+        --secondary: 305 22% 18%;
+        --secondary-foreground: 40 30% 92%;
+        --muted: 305 18% 16%;
+        --muted-foreground: 310 12% 62%;
+        --accent: 330 35% 22%;
+        --accent-foreground: 40 40% 95%;
+        --destructive: 0 62% 48%;
+        --destructive-foreground: 40 40% 98%;
+        --border: 305 22% 20%;
+        --input: 305 22% 18%;
+        --ring: 38 72% 58%;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+
+    .dark body {
+        background-image:
+            radial-gradient(ellipse 120% 80% at 10% -10%, hsl(330 40% 18% / 0.45), transparent 55%),
+            radial-gradient(ellipse 90% 60% at 100% 0%, hsl(38 50% 22% / 0.12), transparent 50%),
+            radial-gradient(ellipse 70% 50% at 50% 100%, hsl(270 45% 12% / 0.5), transparent 45%);
+        background-attachment: fixed;
+    }
+}
+
+@layer utilities {
+    .jazzy-card {
+        @apply rounded-xl border border-border/80 bg-card/90 shadow-[0_4px_24px_-4px_hsl(310_50%_4%/0.55)] backdrop-blur-sm;
+        box-shadow:
+            0 0 0 1px hsl(var(--glow-brass) / 0.08),
+            0 4px 24px -4px hsl(var(--velvet) / 0.55);
+    }
+
+    .jazzy-glow-text {
+        @apply bg-gradient-to-r from-amber-200 via-amber-100 to-rose-100 bg-clip-text text-transparent;
+    }
+}

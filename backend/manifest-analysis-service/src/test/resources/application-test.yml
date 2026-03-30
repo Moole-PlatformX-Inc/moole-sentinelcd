@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    # Unique name per test ApplicationContext so sql.init does not hit "table already exists".
+    url: jdbc:h2:mem:manifest_${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      # H2 exposes JSON columns as Types#OTHER; PostgreSQLDialect expects jsonb and fails validation.
+      hibernate.dialect: org.hibernate.dialect.H2Dialect
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:all-schema.sql
+  flyway:
+    enabled: false

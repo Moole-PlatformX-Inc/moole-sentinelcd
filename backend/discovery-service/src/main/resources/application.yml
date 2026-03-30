@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: discovery-service
+
+server:
+  port: 8761
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+cdplatform:
+  git-integration:
+    base-url: http://localhost:8082
+  manifest-analysis:
+    base-url: http://localhost:8083
+  deployment-orchestrator:
+    base-url: http://localhost:8084
+  agent-control:
+    base-url: http://localhost:8087
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:cdplatform-jwt-secret-key-that-is-at-least-64-bytes-long-for-hs512-algorithm-security}
+    expiration-ms: ${APP_JWT_EXPIRATION_MS:86400000}
+
+logging:
+  level:
+    com.sentinelcd: DEBUG

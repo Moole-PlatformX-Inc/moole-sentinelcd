@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: artifact-generation-service
+
+server:
+  port: 8088
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.sentinelcd: DEBUG

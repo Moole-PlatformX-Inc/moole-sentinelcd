@@ -1,0 +1,12 @@
+apiVersion: v2
+name: moole-sentinelcd
+description: Continuous Delivery Platform for GKE (API gateway, auth, git-integration, discovery, frontend, optional services).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - continuous-delivery
+  - spring-cloud
+  - nextjs
+maintainers:
+  - name: platform-team

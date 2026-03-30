@@ -1,0 +1,130 @@
+# Build Docker images and push to Google Artifact Registry (Docker format).
+#
+# Repository root for this workflow: moole-sentinelcd (continuous-delivery-platform).
+#
+# Prerequisites (one-time):
+#   - Artifact Registry repository (Docker) in your GCP project (e.g. moole-sentinelcd).
+#   - Service account with roles/artifactregistry.writer (JSON key is simplest to start).
+#   - GitHub Actions secret:
+#       GCP_SA_KEY        Service account JSON (entire key file contents)
+#   - GitHub repository variables:
+#       GAR_LOCATION      e.g. us-central1
+#       GAR_PROJECT_ID    GCP project id
+#       GAR_REPOSITORY    e.g. moole-sentinelcd
+#   - Optional: FRONTEND_NEXT_PUBLIC_API_URL (public API base URL for Next.js)
+#
+# For Workload Identity Federation instead of a JSON key, replace the auth step and add id-token: write.
+#
+name: Build and push images to GAR
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "deploy/docker/**"
+      - ".github/workflows/docker-gar.yml"
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+env:
+  CDP: .
+
+permissions:
+  contents: read
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api-gateway
+            module: api-gateway
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: auth-service
+            module: auth-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: git-integration-service
+            module: git-integration-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: discovery-service
+            module: discovery-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: manifest-analysis-service
+            module: manifest-analysis-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: deployment-orchestrator-service
+            module: deployment-orchestrator-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: runtime-cluster-service
+            module: runtime-cluster-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: log-streaming-service
+            module: log-streaming-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: agent-control-service
+            module: agent-control-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: artifact-generation-service
+            module: artifact-generation-service
+            dockerfile: deploy/docker/spring-service.Dockerfile
+          - image: cdplatform-frontend
+            module: ""
+            dockerfile: deploy/docker/frontend.Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker meta
+        id: meta
+        run: |
+          REG="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GAR_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
+          echo "registry=${REG}" >> "$GITHUB_OUTPUT"
+          SAFE_TAG="${GITHUB_REF_NAME//\//-}"
+          echo "tag=${SAFE_TAG}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for GAR
+        run: gcloud auth configure-docker ${{ vars.GAR_LOCATION }}-docker.pkg.dev -q
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Spring service
+        if: matrix.module != ''
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CDP }}
+          file: ${{ env.CDP }}/${{ matrix.dockerfile }}
+          push: true
+          build-args: |
+            MODULE=${{ matrix.module }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend
+        if: matrix.module == ''
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CDP }}
+          file: ${{ env.CDP }}/${{ matrix.dockerfile }}
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.FRONTEND_NEXT_PUBLIC_API_URL || 'https://api.example.com' }}
+          tags: |
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
